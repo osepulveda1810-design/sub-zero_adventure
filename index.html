@@ -698,10 +698,11 @@ let camZ=0; /* cámara de perfil: sigue al jugador en z con suavizado */
 const CAM_X=8.3,CAM_Y=2.9,CAM_LOOK_Y=1.1;
 /* Compensación de profundidad PARCIAL (ajusta aquí): DEPTH_COMP=1 sería tamaño
    constante en pantalla y 0 sería perspectiva natural completa (~2,3 veces entre
-   bordes). Con .42, junto a la cámara se ve ~1,6 veces más grande que junto a las
-   edificaciones. DEPTH_FAR ancla la escala en el borde lejano (x=-WORLD.xLim),
-   para que ese tamaño no cambie al ajustar DEPTH_COMP. */
-const DEPTH_COMP=.42,DEPTH_FAR=1.265;
+   bordes). Con .18, junto a la cámara se ve ~1,95 veces más grande que junto a las
+   edificaciones, para que se note que está cerca de la cámara. DEPTH_FAR ancla la
+   escala en el borde lejano (x=-WORLD.xLim), para que ese tamaño no cambie al
+   ajustar DEPTH_COMP. */
+const DEPTH_COMP=.18,DEPTH_FAR=1.265;
 document.querySelectorAll('.ctl').forEach(el=>{const a=el.dataset.a;
  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();input.press[a]=true;el.classList.add('on');});
  const up=()=>el.classList.remove('on');
