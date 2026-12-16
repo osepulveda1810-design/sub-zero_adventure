@@ -187,7 +187,7 @@ loadT('texturas/fondo_montana.jpg',t=>{const img=t.image;
  mt.wrapS=THREE.RepeatWrapping;mt.anisotropy=4;
  skyMat.map=mt;skyMat.color.set(0xffffff);skyMat.needsUpdate=true;
  sky.rotation.y=Math.PI*.5;});
-const WORLD={zMin:-121,zMax:6,xLim:3.2}; /* pasillo angosto estilo beat'em up: poca diferencia de tamaño cerca/lejos */
+const WORLD={zMin:-121,zMax:6,xMin:-3.2,xMax:4.8}; /* pasillo beat'em up asimétrico: borde lejano junto a edificaciones x=-3.2, borde cercano extendido x=+4.8 para acercarse más físicamente a la cámara */
 function hash2(i,j){let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;
  n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n>>>0)/4294967296;}
 function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi;
@@ -365,8 +365,8 @@ loadT('texturas/logo_lin_kuei.png',t=>{const res=cutWhite(t.image);if(!res)retur
  const bt=bannerTexWith(res.tex.image);bt.anisotropy=4;
  M.banner.map=bt;M.banner.needsUpdate=true;});
 const gate=new THREE.Group();
-const gwall=new THREE.Mesh(new THREE.BoxGeometry(7.6,3.4,.3),M.ice); /* ancho acorde al pasillo */gwall.position.y=1.7;gate.add(gwall);
-[-3.8,3.8].forEach(x=>{const p=new THREE.Mesh(new THREE.ConeGeometry(.5,4,6),M.ice);p.position.set(x,2,0);gate.add(p);});
+const gwall=new THREE.Mesh(new THREE.BoxGeometry(8.6,3.4,.3),M.ice); /* cierra el nuevo ancho del pasillo (-3.2 a +4.8) */gwall.position.set(.8,1.7,0);gate.add(gwall);
+[-3.5,5.1].forEach(x=>{const p=new THREE.Mesh(new THREE.ConeGeometry(.5,4,6),M.ice);p.position.set(x,2,0);gate.add(p);});
 gate.visible=false;scene.add(gate);
 try{(function(){
  const R=mulberry(20260902);
@@ -658,7 +658,7 @@ function reset(){
 function spawnWave(w){const W=WAVES[w];toast('⚔ OLEADA '+(w+1)+' · ¡EMBOSCADA!');
  for(let i=0;i<W.n;i++){const k=i<W.e?'EL':'E';
   const f=newFighter(k==='EL'?COL_EL:COL_E,k);
-  f.x=clamp(rnd(-2.8,2.8),-WORLD.xLim,WORLD.xLim);f.z=clamp(W.z-4+rnd(0,7),WORLD.zMin,WORLD.zMax);
+  f.x=clamp(rnd(WORLD.xMin+.4,WORLD.xMax-.4),WORLD.xMin,WORLD.xMax);f.z=clamp(W.z-4+rnd(0,7),WORLD.zMin,WORLD.zMax);
   if(k==='EL'){f.hp=60;f.sp=4;}
   foes.push(f);burst(f.x,1,f.z,0xcfe8ff,8);}}
 function startAtk(type,step){const d=type==='punch'?.3:type==='kick'?.44:.5;P.atk={type,step,t:0,dur:d,hit:false};}
@@ -695,12 +695,12 @@ stickZone.addEventListener('pointerup',joyEnd);stickZone.addEventListener('point
 let camZ=0; /* cámara de perfil: sigue al jugador en z con suavizado */
 /* Encuadre de perfil (ajusta estos números si quieres más cerca/lejos):
    CAM_X distancia lateral, CAM_Y altura, CAM_LOOK_Y altura a la que mira. */
-const CAM_X=8.3,CAM_Y=2.9,CAM_LOOK_Y=1.1;
+const CAM_X=8.3,CAM_Y=2.6,CAM_LOOK_Y=1.0; /* cámara (canvas) un poco más baja/rasante: con el borde cercano extendido, los pies quedan en cuadro y el perfil se ve desde el suelo */
 /* Compensación de profundidad PARCIAL (ajusta aquí): DEPTH_COMP=1 sería tamaño
    constante en pantalla y 0 sería perspectiva natural completa (~2,3 veces entre
    bordes). Con .18, junto a la cámara se ve ~1,95 veces más grande que junto a las
    edificaciones, para que se note que está cerca de la cámara. DEPTH_FAR ancla la
-   escala en el borde lejano (x=-WORLD.xLim), para que ese tamaño no cambie al
+   escala en el borde lejano (x=WORLD.xMin), para que ese tamaño no cambie al
    ajustar DEPTH_COMP. */
 const DEPTH_COMP=.18,DEPTH_FAR=1.265;
 document.querySelectorAll('.ctl').forEach(el=>{const a=el.dataset.a;
@@ -752,7 +752,7 @@ function stepPlay(dt){G.hint-=dt;
   else if(input.press.kick)startAtk('kick',0);
   else if(input.press.ice)startAtk('ice',0);}
  else if(P.atk&&input.press.punch&&P.atk.type==='punch')P.buffer=true;
- P.x=clamp(P.x,-WORLD.xLim,WORLD.xLim);
+ P.x=clamp(P.x,WORLD.xMin,WORLD.xMax);
  const zMin=G.gateZ<1e8?G.gateZ:WORLD.zMin;
  P.z=clamp(P.z,zMin,WORLD.zMax);
  collideStatues(P);
@@ -782,14 +782,14 @@ function stepPlay(dt){G.hint-=dt;
   document.getElementById('winOv').classList.remove('hidden');}
  hudStats.textContent='Puntos: '+G.score+' | '+G.kills+'/'+TOTAL+' | Oleada '+G.wave+'/4';
  hpFill.style.width=P.hp+'%';enFill.style.width=P.en+'%';}
-function applyPhysics(f,dt){f.x=clamp(f.x+f.kx*dt,-WORLD.xLim,WORLD.xLim);f.z=clamp(f.z+f.kz*dt,WORLD.zMin,WORLD.zMax);
+function applyPhysics(f,dt){f.x=clamp(f.x+f.kx*dt,WORLD.xMin,WORLD.xMax);f.z=clamp(f.z+f.kz*dt,WORLD.zMin,WORLD.zMax);
  f.kx-=f.kx*Math.min(1,dt*8);f.kz-=f.kz*Math.min(1,dt*8);}
 function syncMesh(f){
  /* Compensación de profundidad parcial (ver DEPTH_COMP/DEPTH_FAR junto a CAM_X):
     el tamaño junto a las edificaciones queda como estaba y hacia la cámara crece
     de forma moderada (~1,6 veces), sin llegar al ~2,3 de la perspectiva natural.
     Los pies quedan anclados al suelo (posición h+H/2). Vale para jugador y enemigos. */
- const depthScale=DEPTH_FAR*Math.pow((CAM_X-f.x)/(CAM_X+WORLD.xLim),DEPTH_COMP);
+ const depthScale=DEPTH_FAR*Math.pow((CAM_X-f.x)/(CAM_X-WORLD.xMin),DEPTH_COMP); /* denominador = distancia al borde lejano: tamaño ahí idéntico; al nuevo borde cercano (x=+4.8) crece natural y marcado */
  f.parts.sh.position.set(f.x,.02,f.z);
  f.parts.sh.scale.setScalar(depthScale/(1+f.h*.5));
  if(f.spOn){
