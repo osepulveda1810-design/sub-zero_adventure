@@ -778,8 +778,14 @@ function stepPlay(dt){G.hint-=dt;
 function applyPhysics(f,dt){f.x=clamp(f.x+f.kx*dt,-WORLD.xLim,WORLD.xLim);f.z=clamp(f.z+f.kz*dt,WORLD.zMin,WORLD.zMax);
  f.kx-=f.kx*Math.min(1,dt*8);f.kz-=f.kz*Math.min(1,dt*8);}
 function syncMesh(f){
+ /* Compensación de profundidad: sin esto, entre el borde cercano (x=3,2) y el de
+    las edificaciones (x=-3,2) el personaje cambia ~2,3 veces de tamaño en pantalla.
+    Escalar según la distancia a la cámara deja esa diferencia en ~1,25 veces:
+    se ve grande y parejo en todo el pasillo, con un leve cambio que mantiene la
+    sensación de profundidad. Los pies quedan anclados al suelo (posición h+H/2). */
+ const depthScale=Math.pow((CAM_X-f.x)/CAM_X,.72);
  f.parts.sh.position.set(f.x,.02,f.z);
- f.parts.sh.scale.setScalar(1/(1+f.h*.5));
+ f.parts.sh.scale.setScalar(depthScale/(1+f.h*.5));
  if(f.spOn){
   const rf=spriteRowFrame(f);
   const rt=SHEETS[f.kind];
@@ -790,7 +796,7 @@ function syncMesh(f){
   const tex=(arr&&arr[rf.frame%arr.length])||(rt.idle&&rt.idle[0])||null;
   if(!tex){f.spOn=false;f.spMesh.visible=false;f.parts.group.visible=true;return;}
   if(f.spFrameTex!==tex){f.spFrameTex=tex;f.spMat.map=tex;f.spMat.needsUpdate=true;}
-  const H=SPR_CFG.h*(f.elite?1.12:1)*(HSM[rf.name]||1),W=H*(arr.asp||SPR_CFG.wRatio)*(ASPM[rf.name]||1);
+  const H=SPR_CFG.h*depthScale*(f.elite?1.12:1)*(HSM[rf.name]||1),W=H*(arr.asp||SPR_CFG.wRatio)*(ASPM[rf.name]||1);
   const flip=Math.cos(f.face)<0?1:-1; /* avanza (-z, derecha en pantalla) sin espejo; retrocede espejado */
   f.spMesh.scale.set(W*flip,H,1);
   f.spMesh.position.set(f.x,f.h+H/2,f.z);
@@ -800,8 +806,8 @@ function syncMesh(f){
   return;}
  f.parts.group.position.set(f.x,f.h,f.z);f.parts.group.rotation.y=f.face;
  if(f.state==='down'){f.parts.group.rotation.x=-Math.PI/2*Math.min(1,f.downT*4);
-  const s=f.downT>1.1?Math.max(0,1-(f.downT-1.1)/.4):1;f.parts.group.scale.setScalar(s||.001);}
- else{f.parts.group.rotation.x=0;f.parts.group.scale.setScalar(1);}
+  const s=f.downT>1.1?Math.max(0,1-(f.downT-1.1)/.4):1;f.parts.group.scale.setScalar((s||.001)*depthScale);}
+ else{f.parts.group.rotation.x=0;f.parts.group.scale.setScalar(depthScale);}
  f.parts.ice.visible=f.frozen>0;}
 function updateFoes(dt){
  for(let i=foes.length-1;i>=0;i--){const f=foes[i];
