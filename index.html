@@ -696,6 +696,12 @@ let camZ=0; /* cámara de perfil: sigue al jugador en z con suavizado */
 /* Encuadre de perfil (ajusta estos números si quieres más cerca/lejos):
    CAM_X distancia lateral, CAM_Y altura, CAM_LOOK_Y altura a la que mira. */
 const CAM_X=8.3,CAM_Y=2.9,CAM_LOOK_Y=1.1;
+/* Compensación de profundidad PARCIAL (ajusta aquí): DEPTH_COMP=1 sería tamaño
+   constante en pantalla y 0 sería perspectiva natural completa (~2,3 veces entre
+   bordes). Con .42, junto a la cámara se ve ~1,6 veces más grande que junto a las
+   edificaciones. DEPTH_FAR ancla la escala en el borde lejano (x=-WORLD.xLim),
+   para que ese tamaño no cambie al ajustar DEPTH_COMP. */
+const DEPTH_COMP=.42,DEPTH_FAR=1.265;
 document.querySelectorAll('.ctl').forEach(el=>{const a=el.dataset.a;
  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();input.press[a]=true;el.classList.add('on');});
  const up=()=>el.classList.remove('on');
@@ -778,12 +784,11 @@ function stepPlay(dt){G.hint-=dt;
 function applyPhysics(f,dt){f.x=clamp(f.x+f.kx*dt,-WORLD.xLim,WORLD.xLim);f.z=clamp(f.z+f.kz*dt,WORLD.zMin,WORLD.zMax);
  f.kx-=f.kx*Math.min(1,dt*8);f.kz-=f.kz*Math.min(1,dt*8);}
 function syncMesh(f){
- /* Compensación de profundidad: sin esto, entre el borde cercano (x=3,2) y el de
-    las edificaciones (x=-3,2) el personaje cambia ~2,3 veces de tamaño en pantalla.
-    Escalar según la distancia a la cámara deja esa diferencia en ~1,25 veces:
-    se ve grande y parejo en todo el pasillo, con un leve cambio que mantiene la
-    sensación de profundidad. Los pies quedan anclados al suelo (posición h+H/2). */
- const depthScale=Math.pow((CAM_X-f.x)/CAM_X,.72);
+ /* Compensación de profundidad parcial (ver DEPTH_COMP/DEPTH_FAR junto a CAM_X):
+    el tamaño junto a las edificaciones queda como estaba y hacia la cámara crece
+    de forma moderada (~1,6 veces), sin llegar al ~2,3 de la perspectiva natural.
+    Los pies quedan anclados al suelo (posición h+H/2). Vale para jugador y enemigos. */
+ const depthScale=DEPTH_FAR*Math.pow((CAM_X-f.x)/(CAM_X+WORLD.xLim),DEPTH_COMP);
  f.parts.sh.position.set(f.x,.02,f.z);
  f.parts.sh.scale.setScalar(depthScale/(1+f.h*.5));
  if(f.spOn){
